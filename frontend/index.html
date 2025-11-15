@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolarSurfer</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <video autoplay muted loop id="bg-video">
+    <source src="space.mp4" type="video/mp4" />
+  </video>
+
+  <div class="overlay">
+    <div class="content">
+      <h1>QuasarQuery</h1>
+      <div class="input-container">
+        <input type="text" id="input" placeholder="Enter your celestial query..." />
+        <button class="submit-btn" onclick="handleSubmit()">Search Cosmos</button>
+      </div>
+      <div id="result"></div>
+    </div>
+  </div>
+
+  <script>
+    async function updateCelestia(objectName) {
+      try {
+        const response = await fetch('/api/celestia/update', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ 
+            objectName: objectName
+          })
+        });
+        const result = await response.json();
+        
+      } catch (error) {
+        console.error('Celestia update error:', error);
+      }
+    }
+
+    function displayResults(data) {
+      const resultDiv = document.getElementById("result");
+      
+      resultDiv.innerHTML = `
+        <div style="margin-bottom: 2rem;">
+          <strong style="color: #00ffff; font-size: 1.2em;">Your Query:</strong>
+          <p style="margin-top: 0.5rem; font-size: 1.1em;">"${data.query}"</p>
+        </div>
+        
+        <div style="margin-bottom: 2rem;">
+          <strong style="color: #00ffff; font-size: 1.2em;">Celestial Objects Found:</strong>
+          <div style="margin-top: 1rem;">
+            ${data.objects.map((obj, index) => `
+              <div style="margin: 1rem 0; padding: 1.5rem; background: rgba(0, 255, 255, 0.1); border-radius: 10px; border-left: 4px solid #00ffff;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                  <div>
+                    <strong style="color: #ffffff; font-size: 1.2em;">${obj.name}</strong>
+                    <span style="margin-left: 1rem; padding: 0.3rem 0.8rem; background: rgba(0, 255, 255, 0.3); border-radius: 15px; font-size: 0.8em;">
+                      ${obj.type}
+                    </span>
+                  </div>
+                  <div>
+                    ${obj.type.toLowerCase().includes('star') ? `
+                      <button onclick="launchStarGame('${obj.name.replace(/'/g, "\\'")}', '${obj.mass || '1.0'}', '${obj.type}')" 
+                              style="padding: 0.5rem 1rem; background: #ff00ff; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; margin-right: 0.5rem;">
+                        🎮 Star Game
+                      </button>
+                    ` : ''}
+                    <button onclick="updateCelestia('${obj.name.replace(/'/g, "\\'")}')" 
+                            style="padding: 0.5rem 1rem; background: #00ffff; color: #000; border: none; border-radius: 5px; cursor: pointer; font-weight: bold;">
+                      🚀 View in Celestia
+                    </button>
+                  </div>
+                </div>
+                
+                <p style="margin: 0.5rem 0; color: #ccc;">${obj.description}</p>
+                
+                <!-- NEW: Physical Properties Grid -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin: 1rem 0; padding: 1rem; background: rgba(0, 0, 0, 0.3); border-radius: 8px;">
+                  ${obj.mass ? `
+                    <div>
+                      <strong style="color: #00ffff;">Mass:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.mass}</p>
+                    </div>
+                  ` : ''}
+                  
+                  ${obj.radius ? `
+                    <div>
+                      <strong style="color: #00ffff;">Radius:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.radius}</p>
+                    </div>
+                  ` : ''}
+                  
+                  ${obj.distance ? `
+                    <div>
+                      <strong style="color: #00ffff;">Distance:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.distance}</p>
+                    </div>
+                  ` : ''}
+                  
+                  ${obj.temperature ? `
+                    <div>
+                      <strong style="color: #00ffff;">Temperature:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.temperature}</p>
+                    </div>
+                  ` : ''}
+                  
+                  ${obj.age ? `
+                    <div>
+                      <strong style="color: #00ffff;">Age:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.age}</p>
+                    </div>
+                  ` : ''}
+                  
+                  ${obj.discovery_date ? `
+                    <div>
+                      <strong style="color: #00ffff;">Discovered:</strong>
+                      <p style="margin: 0.3rem 0 0 0; color: #ccc; font-size: 0.9em;">${obj.discovery_date}</p>
+                    </div>
+                  ` : ''}
+                </div>
+                
+                <div style="margin-top: 1rem;">
+                  <strong style="color: #00ffff;">Key Facts:</strong>
+                  <ul style="margin: 0.5rem 0; color: #ccc; padding-left: 1.5rem;">
+                    ${obj.facts.map(fact => `<li>${fact}</li>`).join('')}
+                  </ul>
+                </div>
+                
+                ${obj.coordinates ? `
+                  <p style="margin: 0.5rem 0; color: #888; font-family: monospace;">
+                    <strong style="color: #00ffff;">Coordinates:</strong> ${obj.coordinates}
+                  </p>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <div style="margin-top: 1rem; text-align: center; color: #888; font-size: 0.9em;">
+          Search completed at ${new Date(data.timestamp).toLocaleTimeString()}
+        </div>
+      `;
+    }
+
+// Add this function to launch the star game
+function launchStarGame(starName, starMass, starType) {
+  const params = new URLSearchParams({
+    name: starName,
+    mass: starMass,
+    type: starType
+  });
+  window.location.href = `./orbitalArcher.html?${params.toString()}`;
+}
+
+    async function handleSubmit() {
+      const input = document.getElementById("input");
+      const result = document.getElementById("result");
+      
+      if (input.value.trim() === "") {
+        result.innerHTML = "<p style='color: #ff6b6b; text-align: center;'>Please enter a celestial query to search the cosmos!</p>";
+        return;
+      }
+      
+      try {
+        // Show loading state
+        result.innerHTML = "<p style='text-align: center; color: #00ffff;'>Searching the cosmos... 🌌</p>";
+        
+        // Send query to your backend API
+        const response = await fetch('/api/query', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ query: input.value })
+        });
+        
+        if (!response.ok) {
+          // Get the actual error message from the server
+          const errorText = await response.text();
+          console.error('Server error details:', errorText);
+          throw new Error(`Server error: ${response.status} - ${errorText}`);
+        }
+        
+        const data = await response.json();
+        
+        // Call displayResults to show the data
+        displayResults(data);
+        
+      } catch (error) {
+        console.error('Error:', error);
+        result.innerHTML = `
+          <p style='color: #ff6b6b; text-align: center;'>
+            Failed to connect to the server!<br>
+            <small>Error: ${error.message}</small>
+          </p>
+        `;
+      }
+      
+      // Clear input
+      input.value = "";
+    }
+
+    // Enter key support
+    document.getElementById("input").addEventListener("keypress", function(event) {
+      if (event.key === "Enter") {
+        handleSubmit();
+      }
+    });
+  </script>
+</body>
+</html>

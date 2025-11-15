@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OrbitalArcher</title>
+  <link rel="stylesheet" href="style2.css" />
+  <style>
+    .game-container {
+      max-width: 100%;
+      width: 100%;
+      margin: 1rem auto;
+      padding: 0.5rem; /* smaller padding */
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 15px;
+      border: 1px solid #00ffff;
+    }
+    
+    .game-header {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    
+    .game-title {
+      color: #00ffff;
+      font-size: 2.5em;
+      margin-bottom: 0.5rem;
+    }
+    
+    .star-info {
+      background: rgba(0, 255, 255, 0.1);
+      padding: 1.5rem;
+      border-radius: 10px;
+      margin-bottom: .5rem;
+      text-align: center;
+    }
+    
+    .webgl-container {
+      width: 100%;
+      height: 70vh; /* fills 90% of screen height */
+      background: #000;
+      border: 2px solid #00ffff;
+      border-radius: 10px;
+      margin-bottom: .5rem;
+    }
+    
+    .back-btn {
+      display: block;
+      margin: 0 auto;
+      padding: 1rem 2rem;
+      background: #00ffff;
+      color: #000;
+      border: none;
+      border-radius: 8px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 1.1em;
+    }
+    
+    .back-btn:hover {
+      background: #ff00ff;
+      color: white;
+    }
+    
+    .instructions {
+      color: #ccc;
+      text-align: center;
+      margin-bottom: 1rem;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <video autoplay muted loop id="bg-video">
+    <source src="space.mp4" type="video/mp4" />
+  </video>
+
+  <div class="overlay">
+    <div class="content">
+      <div class="game-container">
+        <div class="game-header">
+          <h1 class="game-title">OribtalArcher</h1>
+        </div>
+        
+        <div class="star-info">
+          <h3 style="color: #00ffff; margin-bottom: 1rem;">Simulating Star</h3>
+          <p id="star-name" style="color: white; font-size: 1.3em; margin-bottom: 0.5rem;"></p>
+          <p id="star-mass" style="color: #ccc; font-size: 1.1em;"></p>
+          <p id="star-data" style="color: #888; margin-top: 0.5rem;"></p>
+        </div>
+
+        <!-- WebGL Game Container -->
+        <div class="webgl-container" id="webgl-container">
+          <!-- Your WebGL build will be loaded here -->
+          <iframe 
+            id="webgl-game" 
+            src="BuildNoData/index.html" 
+            width="100%" 
+            height="100%" 
+            frameborder="0"
+            style="border-radius: 8px;"
+          >
+          </iframe>
+        </div>
+
+        <button class="back-btn" onclick="goBack()">← Back to Celestial Search</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Get star data from URL parameters
+    const urlParams = new URLSearchParams(window.location.search);
+    const starName = urlParams.get('name') || 'Unknown Star';
+    const starMass = urlParams.get('mass') || '1.0';
+    const starType = urlParams.get('type') || 'star';
+
+    // Display star info
+    document.getElementById('star-name').textContent = starName;
+    document.getElementById('star-mass').textContent = `Mass: ${starMass} solar masses`;
+    document.getElementById('star-data').textContent = `Data sent to WebGL simulation`;
+
+    // Function to pass data to WebGL game
+    function passDataToWebGL() {
+      const iframe = document.getElementById('webgl-game');
+      const gameWindow = iframe.contentWindow;
+      
+      // Wait for the iframe to load, then pass data
+      iframe.onload = function() {
+        const starData = {
+          name: starName,
+          mass: parseFloat(starMass),
+          type: starType
+        };
+        
+        // Send data to the WebGL game
+        gameWindow.postMessage(starData, '*');
+        
+        console.log('Star data sent to WebGL:', starData);
+      };
+    }
+
+    // Initialize when page loads
+    window.addEventListener('load', passDataToWebGL);
+
+    // Also listen for messages from the WebGL game (if needed)
+    window.addEventListener('message', function(event) {
+      console.log('Message from WebGL game:', event.data);
+    });
+
+    function goBack() {
+      window.location.href = '/';
+    }
+
+    // Alternative: If your WebGL game uses URL parameters
+    function loadWebGLWithParams() {
+      const webglPath = 'path/to/your/webgl/build/index.html';
+      const params = `?starMass=${starMass}&starName=${encodeURIComponent(starName)}`;
+      document.getElementById('webgl-game').src = webglPath + params;
+    }
+
+    // Uncomment the line below if your WebGL game uses URL parameters instead of postMessage
+    // loadWebGLWithParams();
+  </script>
+</body>
+</html>
